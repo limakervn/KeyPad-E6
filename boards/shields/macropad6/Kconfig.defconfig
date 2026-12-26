@@ -1,0 +1,6 @@
+if SHIELD_MACROPAD6
+
+config ZMK_KEYBOARD_NAME
+    default "Macropad 6"
+
+endif

@@ -1,0 +1,94 @@
+#include <dt-bindings/zmk/matrix_transform.h>
+#include <dt-bindings/led/led.h>
+#include <physical_layouts.dtsi>
+
+#define KEY_LED_COUNT 6
+
+/ {
+    chosen {
+        zmk,physical-layout = &physical;
+        zmk,underglow = &pixels;
+    };
+
+    physical: physical-layout {
+        compatible = "zmk,physical-layout";
+        display-name = "Macropad 6";
+        kscan = <&scan>;
+        transform = <&layout>;
+        keys = <
+            &key_physical_attrs 100 100 110 0 0 0 0
+            &key_physical_attrs 100 100 210 0 0 0 0
+            &key_physical_attrs 100 100 310 0 0 0 0
+            &key_physical_attrs 100 100 110 100 0 0 0
+            &key_physical_attrs 100 100 210 100 0 0 0
+            &key_physical_attrs 100 100 310 100 0 0 0
+            &key_physical_attrs 100 100 0 0 0 0 0
+        >;
+    };
+
+    scan: kscan {
+        compatible = "zmk,kscan-gpio-matrix";
+        wakeup-source;
+        diode-direction = "col2row";
+        row-gpios = <&pro_micro 4 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,
+                    <&pro_micro 5 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,
+                    <&pro_micro 7 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+        col-gpios = <&pro_micro 8 GPIO_ACTIVE_HIGH>,
+                    <&pro_micro 9 GPIO_ACTIVE_HIGH>,
+                    <&pro_micro 18 GPIO_ACTIVE_HIGH>;
+    };
+
+    layout: matrix-transform {
+        compatible = "zmk,matrix-transform";
+        rows = <3>;
+        columns = <3>;
+        map = <
+            RC(0,0) RC(0,1) RC(0,2)
+            RC(1,0) RC(1,1) RC(1,2)
+            RC(2,0)
+        >;
+    };
+
+    enc1: encoder-1 {
+        compatible = "alps,ec11";
+        a-gpios = <&pro_micro 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        b-gpios = <&pro_micro 3 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        steps = <80>;
+    };
+
+    sensors: sensors {
+        compatible = "zmk,keymap-sensors";
+        sensors = <&enc1>;
+        triggers-per-rotation = <20>;
+    };
+};
+
+&pinctrl {
+    pixel_default: pixel-default {
+        group1 { psels = <NRF_PSEL(SPIM_MOSI, 0, 6)>; };
+    };
+    pixel_sleep: pixel-sleep {
+        group1 {
+            psels = <NRF_PSEL(SPIM_MOSI, 0, 6)>;
+            low-power-enable;
+        };
+    };
+};
+
+&spi3 {
+    compatible = "nordic,nrf-spim";
+    status = "okay";
+    pinctrl-0 = <&pixel_default>;
+    pinctrl-1 = <&pixel_sleep>;
+    pinctrl-names = "default", "sleep";
+
+    pixels: ws2812@0 {
+        compatible = "worldsemi,ws2812-spi";
+        reg = <0>;
+        spi-max-frequency = <4000000>;
+        spi-one-frame = <0x70>;
+        spi-zero-frame = <0x40>;
+        chain-length = <KEY_LED_COUNT>;
+        color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+    };
+};
